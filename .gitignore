@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Output files
+*_refined.pptx
+*.pptx.bak
+output.txt
+*.txt
+!requirements.txt
+!README.md
+
+# Test/sample PowerPoint files (user should add their own)
+pp_test.pptx
+pp_test_refined.pptx
+
+# Debug/temporary files
+analyze_shapes.py
+compare_dumps.py
+debug_shapes.py
+dump_shapes_with_titles.py
+investigation_report.md
+comparison_results*.txt
+shapes_dump*.txt
+index_history.json
+index_title_analysis_text_boxes.txt
+
+# Configuration (keep example, ignore actual)
+config.json
+!config.example.json
+
+# Environment variables
+.env
+.env.local
+
+# OS
+.DS_Store
+Thumbs.db
