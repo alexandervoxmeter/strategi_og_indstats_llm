@@ -39,8 +39,7 @@ shapes_dump*.txt
 index_history.json
 index_title_analysis_text_boxes.txt
 
-# Configuration (keep example, ignore actual)
-config.json
+# Configuration (keep example, include actual)
 !config.example.json
 
 # Environment variables
