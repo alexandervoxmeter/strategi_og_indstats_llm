@@ -7,7 +7,7 @@ to be combined with configuration so you can tune the behaviour per deck.
 
 from __future__ import annotations
 
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 import re
 
 from pptx.slide import Slide
@@ -847,9 +847,13 @@ def update_title_text(
 def update_slide_title(
     slide: Slide,
     title_text: str,
+    shape_index_override: Optional[int] = None,
 ) -> bool:
     """
     Update the main slide title with the given text, formatted at size 24.
+    
+    If shape_index_override is provided, use that shape instead of the title placeholder
+    (useful for slides that don't have a title placeholder).
     
     Returns True if slide title was found and updated, False otherwise.
     """
@@ -858,6 +862,44 @@ def update_slide_title(
     
     # Remove markdown bold markers if present
     title_text = title_text.replace("**", "").strip()
+    
+    # If shape_index_override is provided, use that shape
+    if shape_index_override is not None:
+        print(f"DEBUG: update_slide_title using shape_index_override={shape_index_override}")
+        if 0 <= shape_index_override < len(slide.shapes):
+            title_shape = slide.shapes[shape_index_override]
+            if getattr(title_shape, "has_text_frame", False) and title_shape.has_text_frame:
+                print(f"DEBUG: Updating shape {shape_index_override} with title: '{title_text[:50]}...'")
+                text_frame = title_shape.text_frame
+                text_frame.clear()
+                
+                # Split into prefix (before first colon) and suffix (after colon)
+                if ":" in title_text:
+                    prefix, suffix = title_text.split(":", 1)
+                    prefix = prefix.strip()
+                    suffix = suffix.lstrip()
+                else:
+                    prefix, suffix = title_text, ""
+                
+                para = text_frame.paragraphs[0] if text_frame.paragraphs else text_frame.add_paragraph()
+                
+                # Prefix run: bold, size 24
+                if prefix:
+                    run_prefix = para.add_run()
+                    run_prefix.text = prefix + (":" if ":" in title_text else "")
+                    run_prefix.font.bold = True
+                    run_prefix.font.size = Pt(24)
+                
+                # Suffix run: normal weight, size 24
+                if suffix:
+                    run_suffix = para.add_run()
+                    if not suffix.startswith(" "):
+                        suffix = " " + suffix
+                    run_suffix.text = suffix
+                    run_suffix.font.bold = False
+                    run_suffix.font.size = Pt(24)
+                
+                return True
     
     if slide.shapes.title is None or not slide.shapes.title.has_text_frame:
         return False

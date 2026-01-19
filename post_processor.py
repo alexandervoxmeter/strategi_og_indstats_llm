@@ -4,7 +4,6 @@ Post-processing module for enforcing consistent formatting across analysis text 
 This module runs after the main pipeline and applies formatting rules to analysis
 text boxes (those containing LLM-generated content), ensuring consistency in:
 - Paragraph spacing (line breaks between points)
-- Text alignment (left, right, center, or justify)
 - Line spacing
 - Number rounding (percentages to 1 decimal place)
 
@@ -18,7 +17,6 @@ from __future__ import annotations
 import re
 from typing import List, Optional
 from pptx import Presentation
-from pptx.enum.text import PP_ALIGN
 from pptx.util import Pt, Inches
 
 
@@ -86,7 +84,6 @@ def apply_consistent_formatting(
     
     This function enforces:
     - Consistent paragraph spacing (space_before, space_after)
-    - Right margin alignment (or left, depending on config)
     - Consistent line spacing
     - Proper line breaks between bullet points
     
@@ -108,21 +105,12 @@ def apply_consistent_formatting(
     paragraph_spacing_before = Pt(spacing_before_val) if isinstance(spacing_before_val, (int, float)) else spacing_before_val
     paragraph_spacing_after = Pt(spacing_after_val) if isinstance(spacing_after_val, (int, float)) else spacing_after_val
     line_spacing = formatting_config.get("line_spacing", 1.15)  # 1.15x line spacing
-    text_alignment = formatting_config.get("text_alignment", "left")  # "left", "right", "center", "justify"
-    
-    # Convert text alignment string to enum
-    alignment_map = {
-        "left": PP_ALIGN.LEFT,
-        "right": PP_ALIGN.RIGHT,
-        "center": PP_ALIGN.CENTER,
-        "justify": PP_ALIGN.JUSTIFY,
-    }
-    alignment_enum = alignment_map.get(text_alignment.lower(), PP_ALIGN.LEFT)
+    # Note: text_alignment removed - we no longer set alignment to avoid overriding slide design
     
     print(f"\n=== Post-processing: Applying consistent formatting ===")
     print(f"Processing {len(slides_to_process)} slides...")
     print(f"Settings: spacing_before={paragraph_spacing_before}, spacing_after={paragraph_spacing_after}, "
-          f"line_spacing={line_spacing}, alignment={text_alignment}")
+          f"line_spacing={line_spacing}")
     
     processed_count = 0
     
@@ -194,11 +182,7 @@ def apply_consistent_formatting(
                 except:
                     pass
                 
-                # Set text alignment
-                try:
-                    para.alignment = alignment_enum
-                except:
-                    pass
+                # Note: Text alignment removed - we preserve original slide design alignment
             
             textbox_count += 1
         
