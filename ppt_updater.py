@@ -119,6 +119,7 @@ def update_analysis_text(
     exclude_title: Optional[str] = None,
     append_mode: bool = False,
     title_shape: Optional[BaseShape] = None,
+    blocked_shape_indices: Optional[List[int]] = None,
 ) -> bool:
     """
     Replace the content of the main analysis textbox on a slide.
@@ -130,6 +131,9 @@ def update_analysis_text(
     instead of replacing it.
     
     If title_shape is provided, ensures the analysis textbox is different from the title textbox.
+    
+    If blocked_shape_indices is provided, ensures the analysis textbox is not in the blocked list
+    (layout-specific protection for data textboxes that should never be modified).
 
     Returns True if a textbox was found and updated, False otherwise.
     """
@@ -142,6 +146,18 @@ def update_analysis_text(
     if title_shape is not None and id(target_shape) == id(title_shape):
         print(f"DEBUG: ERROR - Analysis textbox is the same as title textbox! Skipping update.")
         return False
+    
+    # CRITICAL VALIDATION: Ensure analysis textbox is not in blocked shapes list
+    # This protects data textboxes that should be used for context but never modified
+    if blocked_shape_indices:
+        blocked_indices = set(blocked_shape_indices)
+        # Find the index of the target shape
+        for shape_idx, shape in enumerate(slide.shapes):
+            if id(shape) == id(target_shape):
+                if shape_idx in blocked_indices:
+                    print(f"DEBUG: ERROR - Analysis textbox (shape_index {shape_idx}) is in blocked_shapes list! Skipping update to protect data.")
+                    return False
+                break
 
     text_frame = target_shape.text_frame
 

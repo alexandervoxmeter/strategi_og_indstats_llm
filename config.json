@@ -26,7 +26,8 @@
       },
       "13": {
         "shape_index": 8,
-        "title_shape_index": 1
+        "title_shape_index": 1,
+        "blocked_shapes": [4]
       },
       "14": {
         "shape_index": 7,

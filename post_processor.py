@@ -126,6 +126,10 @@ def apply_consistent_formatting(
     
     processed_count = 0
     
+    # Get blocked shapes from config
+    strategy_root = config.get("analysis_textbox_strategy", {})
+    overrides = strategy_root.get("overrides", {})
+    
     for slide_num in slides_to_process:
         # Convert to 0-indexed
         slide_idx = slide_num - 1
@@ -137,8 +141,19 @@ def apply_consistent_formatting(
         textbox_count = 0
         skipped_count = 0
         
+        # Get blocked shapes for this slide
+        slide_key = str(slide_num)
+        slide_override = overrides.get(slide_key, {})
+        blocked_shapes = set(slide_override.get("blocked_shapes", [])) if isinstance(slide_override, dict) else set()
+        
         # Process all shapes with text frames on this slide
-        for shape in slide.shapes:
+        for shape_idx, shape in enumerate(slide.shapes):
+            # Skip blocked shapes (layout-specific protection) - CHECK FIRST before any processing
+            if shape_idx in blocked_shapes:
+                if slide_num == 13:  # Debug for slide 13
+                    print(f"DEBUG: Slide 13 - Skipping blocked shape {shape_idx} in apply_consistent_formatting")
+                skipped_count += 1
+                continue
             if not getattr(shape, "has_text_frame", False) or not shape.has_text_frame:
                 continue
             
@@ -310,6 +325,7 @@ def ensure_line_breaks_between_points(
 def round_numbers_in_text(
     prs: Presentation,
     slides_to_process: List[int],
+    config: dict,
 ) -> None:
     """
     Round numbers in text boxes to appropriate precision.
@@ -333,6 +349,10 @@ def round_numbers_in_text(
     # Only match if they're in a context that suggests percentage (0-100 range with many decimals)
     decimal_pattern = re.compile(r'\b(\d{1,2})\.(\d{2,})\b')
     
+    # Get blocked shapes from config
+    strategy_root = config.get("analysis_textbox_strategy", {})
+    overrides = strategy_root.get("overrides", {})
+    
     processed_count = 0
     
     for slide_num in slides_to_process:
@@ -344,7 +364,19 @@ def round_numbers_in_text(
         modified_count = 0
         skipped_count = 0
         
-        for shape in slide.shapes:
+        # Get blocked shapes for this slide
+        slide_key = str(slide_num)
+        slide_override = overrides.get(slide_key, {})
+        blocked_shapes = set(slide_override.get("blocked_shapes", [])) if isinstance(slide_override, dict) else set()
+        
+        for shape_idx, shape in enumerate(slide.shapes):
+            # Skip blocked shapes (layout-specific protection) - CHECK FIRST before any processing
+            if shape_idx in blocked_shapes:
+                if slide_num == 13:  # Debug for slide 13
+                    print(f"DEBUG: Slide 13 - Skipping blocked shape {shape_idx} in round_numbers_in_text")
+                skipped_count += 1
+                continue
+                
             if not getattr(shape, "has_text_frame", False) or not shape.has_text_frame:
                 continue
             
@@ -381,12 +413,21 @@ def round_numbers_in_text(
             new_text = percentage_pattern.sub(round_percentage, original_text)
             
             # Round decimal numbers that appear to be percentages (0-100 range with 2+ decimals)
+            # BUT: Don't match numbers that are part of larger numbers with thousand separators
+            # (e.g., don't match "2.981" in "2.981.000")
             def round_decimal(match):
                 whole_part = match.group(1)
                 decimal_part = match.group(2)
                 try:
                     value = float(f"{whole_part}.{decimal_part}")
                     # Only round if it's in the 0-100 range (likely a percentage)
+                    # AND if it's not part of a larger number (check context)
+                    match_start = match.start()
+                    match_end = match.end()
+                    # Check if there's a digit or dot immediately after (would indicate larger number)
+                    if match_end < len(original_text) and (original_text[match_end].isdigit() or original_text[match_end] == '.'):
+                        # This is part of a larger number, don't round
+                        return match.group(0)
                     if 0 <= value <= 100 and len(decimal_part) > 1:
                         rounded = round(value, 1)
                         # Only change if rounding actually changed the value
@@ -450,7 +491,7 @@ def post_process_presentation(
     ensure_line_breaks_between_points(prs, slides_to_process, config)
     
     # Round numbers to appropriate precision
-    round_numbers_in_text(prs, slides_to_process)
+    round_numbers_in_text(prs, slides_to_process, config)
     
     # Save the presentation
     prs.save(prs_path)

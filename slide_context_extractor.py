@@ -492,7 +492,7 @@ def _calculate_structured_text_insights(structured_data: str) -> List[str]:
     return insights
 
 
-def extract_slide_context(slide: Slide, include_insights: bool = True, client_name: Optional[str] = None) -> str:
+def extract_slide_context(slide: Slide, include_insights: bool = True, client_name: Optional[str] = None, blocked_shape_indices: Optional[List[int]] = None) -> str:
     """
     Extract all relevant data context from a slide into a clean string.
 
@@ -503,6 +503,12 @@ def extract_slide_context(slide: Slide, include_insights: bool = True, client_na
     - Structured data from text boxes (rankings, lists with percentages)
     - Descriptive/contextual text from text boxes
     - Key insights (calculated changes, comparisons) if include_insights=True
+    
+    Args:
+        slide: The slide to extract context from
+        include_insights: Whether to calculate and include key insights
+        client_name: Optional client name for focused analysis
+        blocked_shape_indices: Optional list of shape indices (0-based) to skip during extraction
     """
     title = _get_slide_title(slide)
 
@@ -519,8 +525,11 @@ def extract_slide_context(slide: Slide, include_insights: bool = True, client_na
     chart_idx = 1
     text_data_idx = 1
     seen_texts: set = set()  # Track seen texts to avoid duplicates
+    
+    # Note: blocked_shape_indices is kept for potential future use, but we DON'T skip
+    # blocked shapes during extraction - we need them for context, we just won't modify them later
 
-    for shape in slide.shapes:
+    for shape_idx, shape in enumerate(slide.shapes):
         # Tables
         if getattr(shape, "has_table", False) and shape.has_table:
             md = _extract_table_as_markdown(shape)

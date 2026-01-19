@@ -81,7 +81,14 @@ def refine_presentation(
         unfinished_slide = unfinished_prs.slides[slide_idx]
 
         # 1) Context extraction
-        raw_context = extract_slide_context(unfinished_slide, client_name=client)
+        # Get blocked shape indices from config (layout-specific protection)
+        strategy = _get_strategy_for_slide(config, slide_number)
+        blocked_shapes = strategy.get("blocked_shapes", [])
+        raw_context = extract_slide_context(
+            unfinished_slide, 
+            client_name=client,
+            blocked_shape_indices=blocked_shapes
+        )
 
         # 2) LLM generation
         # Check if this slide should use brevity mode
@@ -96,7 +103,7 @@ def refine_presentation(
         )
         
         # 3) PPT update
-        strategy = _get_strategy_for_slide(config, slide_number)
+        # (strategy already retrieved above for blocked_shapes)
         
         # First, find the analysis textbox (needed for title placement)
         from ppt_updater import find_analysis_textbox, update_title_text
@@ -178,6 +185,7 @@ def refine_presentation(
             exclude_title=analysis_title_text,  # Prevent title from appearing in analysis textbox
             append_mode=append_mode,
             title_shape=title_shape_for_validation,  # Pass title shape to validate it's different from analysis
+            blocked_shape_indices=blocked_shapes,  # Pass blocked shapes to prevent modifying data textboxes
         )
 
         # Add a small delay between slides to avoid rate limits
